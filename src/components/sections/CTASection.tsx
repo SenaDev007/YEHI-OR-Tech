@@ -44,8 +44,8 @@ export function CTASection() {
               animate={{ scale: [1, 1.03, 1] }}
               transition={{ scale: { repeat: Infinity, duration: 2.5, ease: "easeInOut" } }}
             >
-              <Link href="/contact" className="btn-primary btn-shimmer">
-                Demander un devis gratuit
+              <Link href="/demarrer" className="btn-primary btn-shimmer">
+                Démarrer un projet
                 <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
             </motion.div>

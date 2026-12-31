@@ -107,7 +107,7 @@ export function MobileMenuOverlay({ open, onClose }: MobileMenuOverlayProps) {
                 );
               })}
               <li className="mt-8">
-                <Link href="/contact" onClick={onClose} className="btn-primary btn-shimmer">
+                <Link href="/demarrer" onClick={onClose} className="btn-primary btn-shimmer">
                   {navLabel("cta", "Demander un devis")} →
                 </Link>
               </li>

@@ -122,8 +122,8 @@ export function Navbar() {
               transition={{ scale: { repeat: Infinity, duration: 2.5, ease: "easeInOut" } }}
               className="hidden md:block"
             >
-              <Link href="/contact" className="btn-primary btn-shimmer">
-                {navLabel("cta", "Demander un devis")} →
+              <Link href="/demarrer" className="btn-primary btn-shimmer">
+                {navLabel("cta", "Démarrer un projet")} →
               </Link>
             </motion.div>
             <MobileMenuButton open={mobileOpen} onOpen={() => setMobileOpen(true)} />

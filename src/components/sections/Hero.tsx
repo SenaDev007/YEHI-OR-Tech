@@ -188,7 +188,7 @@ export function Hero() {
               animate={{ scale: [1, 1.03, 1] }}
               transition={{ scale: { repeat: Infinity, duration: 2.5, ease: "easeInOut" } }}
             >
-              <Link href={content.hero_cta_primary_href || "/contact"} className="btn-primary btn-shimmer">
+              <Link href={content.hero_cta_primary_href || "/demarrer"} className="btn-primary btn-shimmer">
                 {content.hero_cta_primary}
                 <ArrowRight className="w-5 h-5 shrink-0" />
               </Link>

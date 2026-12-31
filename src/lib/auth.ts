@@ -10,8 +10,12 @@ import type { Role } from "./types";
 
 export const SESSION_COOKIE = "yehi_manager_session";
 const SESSION_DURATION = 60 * 60 * 24 * 7; // 7 jours
+// httpOnly: false — volontaire : le token doit être lisible par le JS du
+// navigateur pour les appels cross-origin vers l'API Railway
+// (src/lib/projects-api.ts lit ce cookie et envoie le Bearer).
+// Aligné avec api-client.setTokenCookie qui écrit le même cookie côté client.
 const COOKIE_OPTIONS = {
-  httpOnly: true,
+  httpOnly: false,
   secure: process.env.NODE_ENV === "production",
   sameSite: "lax" as const,
   path: "/",

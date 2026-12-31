@@ -88,7 +88,7 @@ app.use("/api/content", contentRouter);
 app.use("/api/public", publicRouter);
 app.use("/api/projects", projectsRouter);
 app.use("/api", documentsRouter);
-app.use("/api", priceItemsRouter);
+app.use("/api/price-items", priceItemsRouter);
 app.use("/api", quotesRouter);
 app.use("/api", paymentsRouter);
 app.use("/api", tasksRouter);

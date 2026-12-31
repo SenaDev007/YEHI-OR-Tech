@@ -30,7 +30,7 @@ export default async function ConfidentialitePage() {
             Bénin et à l&apos;APDP.
           </p>
           <p className="mt-2 text-xs text-gris">
-            Dernière mise à jour : {dateMiseAJour}
+            Dernière mise à jour : 31/12/2026
           </p>
         </div>
       </section>

@@ -45,6 +45,8 @@ type NavItem = {
 
 const NAV_ITEMS: NavItem[] = [
   { href: "/manager/dashboard", label: "Tableau de bord", icon: LayoutDashboard, permission: "dashboard.view" },
+  { href: "/manager/projects", label: "Projets", icon: FolderKanban, permission: "projects.view" },
+  { href: "/manager/price-items", label: "Tarifs projets", icon: Tag, permission: "projects.view" },
   { href: "/manager/leads", label: "Leads", icon: Inbox, permission: "dashboard.view" },
   { href: "/manager/sales", label: "Ventes", icon: ShoppingBag, permission: "sales.view" },
   { href: "/manager/cash", label: "Caisse", icon: Wallet, permission: "cash.view" },

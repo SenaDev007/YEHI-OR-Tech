@@ -35,6 +35,7 @@ model Organization {
   subscriptions AcademiaSubscription[]
   orders    CustomerOrder[]
   siteSettings SiteSettings?
+  projects   Project[]
 }
 
 // ============================================================
@@ -80,6 +81,14 @@ model User {
   auditEvents AuditEvent[]
   stockMovements StockMovement[]
 
+  // Module Projets
+  ownedProjects   Project[]         @relation("ProjectOwner")
+  approvals       ProjectApproval[] @relation("DocumentApprovals")
+  authoredDocs    ProjectDocument[] @relation("DocumentAuthor")
+  projectComments ProjectComment[]
+  auditLogEntries AuditLog[]        @relation("AuditLogActor")
+  clientProfile   Customer?         @relation("ClientPortalUser")
+
   @@index([organizationId])
 }
 
@@ -104,7 +113,14 @@ model Customer {
   orders        CustomerOrder[]
   subscriptions AcademiaSubscription[]
 
+  // Module Projets — compte portail client (rôle CLIENT, invitation e-mail)
+  userId  String?  @unique
+  user    User?    @relation("ClientPortalUser", fields: [userId], references: [id], onDelete: SetNull)
+  projects Project[]
+  invitations ClientInvitation[]
+
   @@index([organizationId])
+  @@index([userId])
 }
 
 // ProfitCenter : BOUTIQUE, DESIGN, TEXTILE, ACADEMIA, DEV
@@ -668,4 +684,360 @@ model SaasTenant {
   @@index([nextPaymentDueAt])
   @@index([annualDueDate])
   @@map("saas_tenants")
+}
+
+// ============================================================
+// MODULE PROJETS — suivi client de la demande à la maintenance
+// Tables @map au snake_case (spec §5). Statuts en String validés côté app.
+// ============================================================
+
+// Type : ONE_PAGE, LANDING, VITRINE, PORTFOLIO, BLOG, INSTITUTIONNEL, CATALOGUE, ECOMMERCE, DONS, WEBAPP, SAAS, MARKETPLACE, PWA
+// Status : ACTIVE, ON_HOLD, CANCELLED, COMPLETED
+// Stage : QUALIFICATION, DISCOVERY, SPEC, DESIGN, QUOTE, DEVELOPMENT, ACCEPTANCE, DELIVERY, MAINTENANCE
+model Project {
+  id              String   @id @default(cuid())
+  reference       String   @unique // YOT-<année>-<0001>
+  type            String
+  title           String
+  status          String   @default("ACTIVE")
+  currentStage    String   @default("QUALIFICATION")
+  budget          Int?     // XOF entiers
+  deadline        DateTime?
+  decisionMaker   String?
+  problem         String
+  sourceRequestId String?  // CustomerOrder d'origine si demande publique
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  customerId     String
+  customer       Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  ownerId        String
+  owner          User     @relation("ProjectOwner", fields: [ownerId], references: [id])
+
+  stages    ProjectStage[]
+  documents ProjectDocument[]
+  comments  ProjectComment[]
+  quotes    ProjectQuote[]
+  payments  ProjectPayment[]
+  tasks     ProjectTask[]
+  testCases TestCase[]
+  issues    ProjectIssue[]
+  checklist ChecklistItem[]
+  aiRuns    AiRun[]
+  auditLogs AuditLog[]
+
+  @@index([organizationId])
+  @@index([customerId])
+  @@index([ownerId])
+  @@index([status])
+  @@index([currentStage])
+  @@map("projects")
+}
+
+// Status : LOCKED, IN_PROGRESS, WAITING_CLIENT, DONE
+model ProjectStage {
+  id           String    @id @default(cuid())
+  projectId    String
+  project      Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  code         String
+  status       String    @default("LOCKED")
+  startedAt    DateTime?
+  completedAt  DateTime?
+  forcedReason String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@unique([projectId, code])
+  @@index([projectId])
+  @@map("project_stages")
+}
+
+// Kind : DISCOVERY_REPORT, SPEC, SITEMAP, CONTENT_PLAN, USE_CASES, DATA_MODEL, SEQUENCES, ARCHITECTURE, CONTRACT, ACCEPTANCE_REPORT, HANDOVER
+// Status : DRAFT, IN_REVIEW, SHARED, APPROVED, REJECTED, SUPERSEDED
+model ProjectDocument {
+  id          String   @id @default(cuid())
+  projectId   String
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  kind        String
+  version     Int      @default(1)
+  status      String   @default("DRAFT")
+  contentMd   String   @default("")
+  contentJson Json?
+  source      String   @default("HUMAN") // HUMAN | IA | TEMPLATE
+  authorId    String
+  author      User     @relation("DocumentAuthor", fields: [authorId], references: [id])
+  sharedAt    DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  approvals ProjectApproval[]
+  comments  ProjectComment[]
+
+  @@unique([projectId, kind, version])
+  @@index([projectId])
+  @@map("documents")
+}
+
+// Append-only — décision client/PM sur un document
+// Decision : APPROVE, REJECT
+model ProjectApproval {
+  id          String          @id @default(cuid())
+  documentId  String
+  document    ProjectDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User            @relation("DocumentApprovals", fields: [userId], references: [id])
+  decision    String
+  comment     String?
+  contentHash String          // SHA-256 du contentMd au moment de la décision
+  ip          String?
+  createdAt   DateTime        @default(now())
+
+  @@index([documentId])
+  @@map("approvals")
+}
+
+// authorRole : PM, ADMIN, CLIENT — internal = note interne non visible client
+model ProjectComment {
+  id         String          @id @default(cuid())
+  projectId  String
+  project    Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  documentId String?
+  document   ProjectDocument? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  authorId   String
+  author     User            @relation(fields: [authorId], references: [id])
+  authorRole String          @default("PM")
+  body       String
+  internal   Boolean         @default(false)
+  createdAt  DateTime        @default(now())
+
+  @@index([projectId])
+  @@index([documentId])
+  @@map("comments")
+}
+
+// Grille tarifaire — code unique, montants XOF entiers
+model PriceItem {
+  id           String   @id @default(cuid())
+  code         String   @unique
+  label        String
+  unit         String   @default("forfait")
+  unitPrice    Int
+  projectTypes String[] // types de projet concernés
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  lines QuoteLine[]
+
+  @@map("price_items")
+}
+
+// Status : DRAFT, SENT, ACCEPTED, REJECTED, EXPIRED
+model ProjectQuote {
+  id                  String   @id @default(cuid())
+  projectId           String
+  project             Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  version             Int      @default(1)
+  status              String   @default("DRAFT")
+  total               Int      @default(0)
+  validUntil          DateTime?
+  schedule            Json?    // [{milestone, label, percent, amount}]
+  contractMd          String?
+  contractAcceptedAt  DateTime?
+  contractAcceptedBy  String?
+  contractAcceptedIp  String?
+  contractHash        String?
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+
+  lines    QuoteLine[]
+  payments ProjectPayment[]
+
+  @@unique([projectId, version])
+  @@index([projectId])
+  @@map("quotes")
+}
+
+// Prix copiés depuis la grille et figés
+model QuoteLine {
+  id          String      @id @default(cuid())
+  quoteId     String
+  quote       ProjectQuote @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  priceItemId String?
+  priceItem   PriceItem?  @relation(fields: [priceItemId], references: [id], onDelete: SetNull)
+  label       String
+  qty         Float       @default(1)
+  unitPrice   Int
+  total       Int
+
+  @@index([quoteId])
+  @@map("quote_lines")
+}
+
+// Status : PENDING, PAID, FAILED, CANCELLED — Method : FEDAPAY, ESPECES, VIREMENT
+model ProjectPayment {
+  id          String       @id @default(cuid())
+  projectId   String
+  project     Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  quoteId     String?
+  quote       ProjectQuote? @relation(fields: [quoteId], references: [id], onDelete: SetNull)
+  milestone   String       @default("START") // START, MID, FINAL, MANUAL
+  label       String?
+  amount      Int
+  status      String       @default("PENDING")
+  method      String?
+  providerRef String?      @unique
+  manualNote  String?
+  paidAt      DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([projectId])
+  @@map("payments")
+}
+
+// Journal d'événements webhooks — dédoublonnage par (provider, event_id)
+model WebhookEvent {
+  id         String    @id @default(cuid())
+  provider   String    @default("FEDAPAY")
+  eventId    String
+  payload    Json
+  processedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@unique([provider, eventId])
+  @@map("webhook_events")
+}
+
+// Status : TODO, DOING, REVIEW, DONE
+model ProjectTask {
+  id           String   @id @default(cuid())
+  projectId    String
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  lot          String   @default("GENERAL")
+  title        String
+  description  String?
+  status       String   @default("TODO")
+  estimateDays Float?
+  position     Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([projectId])
+  @@map("tasks")
+}
+
+model TestCase {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title     String
+  steps     String
+  expected  String
+  result    String?  // PASS, FAIL, BLOCKED
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  issues ProjectIssue[]
+
+  @@index([projectId])
+  @@map("test_cases")
+}
+
+// Severity : BLOCKING, MAJOR, MINOR — Status : OPEN, RESOLVED
+model ProjectIssue {
+  id         String    @id @default(cuid())
+  projectId  String
+  project    Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  testCaseId String?
+  testCase   TestCase? @relation(fields: [testCaseId], references: [id], onDelete: SetNull)
+  title      String
+  severity   String    @default("MINOR")
+  status     String    @default("OPEN")
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([projectId])
+  @@map("issues")
+}
+
+model ChecklistItem {
+  id         String   @id @default(cuid())
+  projectId  String
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  stage      String   @default("DELIVERY")
+  label      String
+  done       Boolean  @default(false)
+  doneBy     String?
+  createdAt  DateTime @default(now())
+
+  @@index([projectId])
+  @@map("checklist_items")
+}
+
+// Status : PENDING, RUNNING, DONE, FAILED
+model AiRun {
+  id           String   @id @default(cuid())
+  projectId    String
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  kind         String   // DISCOVERY_QUESTIONS, DISCOVERY_REPORT, SPEC, DESIGN, TASKS, TEST_CASES
+  model        String   @default("claude-sonnet-5-6")
+  inputTokens  Int      @default(0)
+  outputTokens Int      @default(0)
+  status       String   @default("PENDING")
+  error        String?
+  result       Json?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([projectId])
+  @@map("ai_runs")
+}
+
+// File d'envoi vers n8n — écrite dans la même transaction que l'action
+model OutboxEvent {
+  id        String    @id @default(cuid())
+  type      String    // request.created, document.shared, document.decided, quote.sent, payment.paid, stage.changed, issue.blocking
+  payload   Json
+  attempts  Int       @default(0)
+  sentAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([sentAt])
+  @@index([type])
+  @@map("outbox_events")
+}
+
+// Journal d'audit du module Projets (append-only)
+model AuditLog {
+  id        String   @id @default(cuid())
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  actorId   String?
+  actor     User?    @relation("AuditLogActor", fields: [actorId], references: [id], onDelete: SetNull)
+  action    String
+  meta      Json?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([projectId])
+  @@index([actorId])
+  @@map("audit_logs")
+}
+
+// Invitation portail client — lien à usage unique valable 72 h
+model ClientInvitation {
+  id         String    @id @default(cuid())
+  email      String
+  customerId String
+  customer   Customer  @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  token      String    @unique
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([email])
+  @@map("client_invitations")
 }

@@ -2,11 +2,13 @@ import { NextResponse, type NextRequest } from "next/server";
 import { jwtVerify } from "jose";
 
 const SESSION_COOKIE = "yehi_manager_session";
+const CLIENT_COOKIE = "yehi_client_session";
 const PUBLIC_MANAGER_PATHS = [
   "/manager/login",
   "/manager/forgot-password",
   "/manager/reset-password",
 ];
+const PUBLIC_CLIENT_PATHS = ["/client/login", "/client/invitation"];
 
 /**
  * Middleware Next.js — gère :
@@ -68,6 +70,25 @@ export async function middleware(request: NextRequest) {
       if (!(await isValidToken(token))) {
         const loginUrl = request.nextUrl.clone();
         loginUrl.pathname = "/manager/login";
+        loginUrl.searchParams.set("redirect", path);
+        return NextResponse.redirect(loginUrl);
+      }
+    }
+  }
+
+  // ============================================================
+  // Cas 3 : espace client /client/* — session client dédiée
+  // (publique : /client/login, /client/invitation)
+  // ============================================================
+  if (path.startsWith("/client")) {
+    const isPublic = PUBLIC_CLIENT_PATHS.some(
+      (p) => path === p || path.startsWith(p + "/")
+    );
+    if (!isPublic) {
+      const token = request.cookies.get(CLIENT_COOKIE)?.value;
+      if (!(await isValidToken(token))) {
+        const loginUrl = request.nextUrl.clone();
+        loginUrl.pathname = "/client/login";
         loginUrl.searchParams.set("redirect", path);
         return NextResponse.redirect(loginUrl);
       }

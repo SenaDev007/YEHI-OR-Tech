@@ -1,0 +1,92 @@
+{
+  "name": "YEHI OR Tech — Relance client J+2 / J+5",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "yehi-or-tech-events",
+        "options": {}
+      },
+      "id": "webhook-in",
+      "name": "Webhook (outbox)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "yehi-or-tech-events"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "version": 2 },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.body.type }}",
+              "rightValue": "document.shared",
+              "operator": { "type": "string", "operation": "equals" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "filter-doc-shared",
+      "name": "document.shared ?",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [220, 0]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Vérifie la signature HMAC du backend (N8N_WEBHOOK_SECRET)\nconst crypto = require('crypto');\nconst secret = $env.N8N_WEBHOOK_SECRET;\nconst header = $json.headers['x-yot-signature'] || '';\nconst m = String(header).match(/t=([0-9]+),s=([0-9a-f]+)/);\nif (!m) throw new Error('Signature manquante');\nconst body = JSON.stringify($json.body);\nconst expected = crypto.createHmac('sha256', secret).update(m[1] + '.' + body).digest('hex');\nif (expected !== m[2]) throw new Error('Signature invalide');\nreturn { json: $json.body };"
+      },
+      "id": "verify-hmac",
+      "name": "Vérifie signature HMAC",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [440, 0]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "hours", "hoursInterval": 6 }]
+        }
+      },
+      "id": "schedule",
+      "name": "Toutes les 6 h",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "/* Relance J+2 puis J+5 : interpelle le backend pour la liste des\ndocuments/devis en attente (GET /api/projects?stage=…) puis envoie\nles e-mails. À adapter à ton hébergement SMTP/Resend. */\nreturn [{ json: { note: 'Voir RUNBOOK.md — configuration des relances' } }];"
+      },
+      "id": "relance-logic",
+      "name": "Relance J+2 / J+5",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { received: true } }}",
+        "options": {}
+      },
+      "id": "respond",
+      "name": "Réponse 200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [660, 0]
+    }
+  ],
+  "connections": {
+    "Webhook (outbox)": { "main": [[{ "node": "document.shared ?", "type": "main", "index": 0 }]] },
+    "document.shared ?": { "main": [[{ "node": "Vérifie signature HMAC", "type": "main", "index": 0 }]] },
+    "Vérifie signature HMAC": { "main": [[{ "node": "Réponse 200", "type": "main", "index": 0 }]] },
+    "Toutes les 6 h": { "main": [[{ "node": "Relance J+2 / J+5", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" },
+  "active": false
+}

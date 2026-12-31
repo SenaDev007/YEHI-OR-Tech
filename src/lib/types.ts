@@ -9,7 +9,8 @@ export type Role =
   | "CAISSIER"
   | "PRODUCTION"
   | "SUPPORT_ACADEMIA"
-  | "LECTURE_SEULE";
+  | "LECTURE_SEULE"
+  | "CLIENT";
 
 export const ROLES: Role[] = [
   "ADMIN",
@@ -18,6 +19,7 @@ export const ROLES: Role[] = [
   "PRODUCTION",
   "SUPPORT_ACADEMIA",
   "LECTURE_SEULE",
+  "CLIENT",
 ];
 
 export const ROLE_LABELS: Record<Role, string> = {
@@ -27,6 +29,7 @@ export const ROLE_LABELS: Record<Role, string> = {
   PRODUCTION: "Production",
   SUPPORT_ACADEMIA: "Support Academia",
   LECTURE_SEULE: "Lecture seule",
+  CLIENT: "Client (portail)",
 };
 
 export type CustomerType =
@@ -169,6 +172,8 @@ export const ROLE_PERMISSIONS: Record<Role, string[]> = {
     "reports.view",
     "orders.view",
     "orders.edit",
+    "projects.view",
+    "projects.edit",
   ],
   CAISSIER: [
     "dashboard.view",
@@ -198,6 +203,9 @@ export const ROLE_PERMISSIONS: Record<Role, string[]> = {
     "treasury.view",
     "academia.view",
     "reports.view",
+  ],
+  CLIENT: [
+    "client.portal",
   ],
 };
 
@@ -254,3 +262,104 @@ export const STOCK_CATEGORIES = [
   "Textile",
   "Divers",
 ] as const;
+
+// ============================================================
+// MODULE PROJETS — types et libellés (miroir de backend/src/lib/workflow.ts)
+// ============================================================
+
+export const PROJECT_TYPES = [
+  "ONE_PAGE", "LANDING", "VITRINE", "PORTFOLIO",
+  "BLOG", "INSTITUTIONNEL", "CATALOGUE",
+  "ECOMMERCE", "DONS",
+  "WEBAPP", "SAAS", "MARKETPLACE", "PWA",
+] as const;
+
+export type ProjectType = (typeof PROJECT_TYPES)[number];
+
+export const PROJECT_TYPE_LABELS: Record<ProjectType, string> = {
+  ONE_PAGE: "One-page",
+  LANDING: "Landing page",
+  VITRINE: "Site vitrine",
+  PORTFOLIO: "Portfolio",
+  BLOG: "Blog",
+  INSTITUTIONNEL: "Site institutionnel",
+  CATALOGUE: "Catalogue",
+  ECOMMERCE: "E-commerce",
+  DONS: "Plateforme de dons",
+  WEBAPP: "Application web",
+  SAAS: "Plateforme SaaS",
+  MARKETPLACE: "Marketplace",
+  PWA: "PWA",
+};
+
+export const STAGES = [
+  "QUALIFICATION", "DISCOVERY", "SPEC", "DESIGN", "QUOTE",
+  "DEVELOPMENT", "ACCEPTANCE", "DELIVERY", "MAINTENANCE",
+] as const;
+
+export type Stage = (typeof STAGES)[number];
+
+export const STAGE_LABELS: Record<Stage, string> = {
+  QUALIFICATION: "Qualifier",
+  DISCOVERY: "Comprendre",
+  SPEC: "Cahier des charges",
+  DESIGN: "Conception",
+  QUOTE: "Devis et contrat",
+  DEVELOPMENT: "Développement",
+  ACCEPTANCE: "Recette",
+  DELIVERY: "Mise en ligne et formation",
+  MAINTENANCE: "Maintenance",
+};
+
+export const STAGE_STATUS_LABELS: Record<string, string> = {
+  LOCKED: "Verrouillée",
+  IN_PROGRESS: "En cours",
+  WAITING_CLIENT: "En attente client",
+  DONE: "Terminée",
+};
+
+export const PROJECT_STATUS_LABELS: Record<string, string> = {
+  ACTIVE: "Actif",
+  ON_HOLD: "En pause",
+  CANCELLED: "Annulé",
+  COMPLETED: "Terminé",
+};
+
+export const DOCUMENT_KIND_LABELS: Record<string, string> = {
+  DISCOVERY_REPORT: "Compte rendu de découverte",
+  SPEC: "Cahier des charges",
+  SITEMAP: "Arborescence",
+  CONTENT_PLAN: "Plan de contenus",
+  USE_CASES: "Cas d'utilisation",
+  DATA_MODEL: "Modèle de données",
+  SEQUENCES: "Séquences critiques",
+  ARCHITECTURE: "Architecture",
+  CONTRACT: "Contrat",
+  ACCEPTANCE_REPORT: "Procès-verbal de recette",
+  HANDOVER: "Liste de remise",
+};
+
+export const DOC_STATUS_LABELS: Record<string, string> = {
+  DRAFT: "Brouillon",
+  IN_REVIEW: "En relecture",
+  SHARED: "Partagé au client",
+  APPROVED: "Approuvé",
+  REJECTED: "Refusé",
+  SUPERSEDED: "Remplacé",
+};
+
+export const AI_KIND_LABELS: Record<string, string> = {
+  DISCOVERY_QUESTIONS: "Questions de découverte",
+  DISCOVERY_REPORT: "Compte rendu (IA)",
+  SPEC: "Cahier des charges (IA)",
+  DESIGN: "Conception (IA)",
+  TASKS: "Tâches (IA)",
+  TEST_CASES: "Cas de test (IA)",
+};
+
+export const TASK_STATUS_LABELS: Record<string, string> = {
+  TODO: "À faire",
+  DOING: "En cours",
+  REVIEW: "En relecture",
+  DONE: "Terminé",
+};

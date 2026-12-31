@@ -8,7 +8,8 @@ export type Role =
   | "CAISSIER"
   | "PRODUCTION"
   | "SUPPORT_ACADEMIA"
-  | "LECTURE_SEULE";
+  | "LECTURE_SEULE"
+  | "CLIENT";
 
 export const ROLES: Role[] = [
   "ADMIN",
@@ -17,13 +18,15 @@ export const ROLES: Role[] = [
   "PRODUCTION",
   "SUPPORT_ACADEMIA",
   "LECTURE_SEULE",
+  "CLIENT",
 ];
 
 export const ROLE_LABELS: Record<Role, string> = {
   ADMIN: "Administrateur",
-  RESPONSABLE: "Responsable",
+  RESPONSABLE: "Responsable (chef de projet)",
   CAISSIER: "Caissier",
   PRODUCTION: "Production",
   SUPPORT_ACADEMIA: "Support Academia",
   LECTURE_SEULE: "Lecture seule",
+  CLIENT: "Client (portail)",
 };

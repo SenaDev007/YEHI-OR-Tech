@@ -21,7 +21,7 @@ import { startOutboxLoop } from "./lib/outbox";
 import { sweepPendingAiRuns } from "./lib/ai";
 
 const app = express();
-const PORT = process.env.PORT || 3001;
+const PORT = process.env.PORT || 3000; // Port cible du domaine Railway (backend.yehiortech.com → :3000)
 
 // ============================================================
 // MIDDLEWARES GLOBAUX

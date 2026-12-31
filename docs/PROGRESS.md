@@ -28,7 +28,7 @@
 ## Phase 2 — Migrations et données de départ
 
 - [x] Ajout des modèles Projets aux deux schémas Prisma (additif, tables `@map` au snake_case de la spec §5).
-- [x] `prisma db push` additif exécuté sur la nouvelle base Neon (voir scripts `db-migration/push-schema.sh`).
+- [x] `prisma db push` additif exécuté sur la nouvelle base Neon (48 tables, données d'origine intactes).
 - [x] Séquence `project_reference_seq` + format référence `YOT-<année>-<0001>`.
 - [x] Seed : grille de tarifs d'exemple (marquée « à remplacer »), modèles de documents, listes de contrôle — `backend/prisma/seed-projects.ts` (idempotent, id `seed-…`).
 
@@ -85,8 +85,8 @@
 
 ## Phase 11 — Tests, sécurité, documentation
 
-- [x] Tests unitaires machine à états / échéancier / dédoublonage webhook (`backend/src/__tests__`, vitest).
-- [x] E2E scripté `backend/scripts/e2e-projects.ts` : parcours vitrine + SaaS de la demande à MAINTENANCE, IA et FedaPay simulés, données de test supprimées après passage.
+- [x] Tests unitaires 17/17 machine à états / échéancier / dédoublonage webhook (`backend/src/__tests__`, vitest).
+- [x] E2E scripté `backend/scripts/e2e-projects.ts` : **33/33 vérifications** — parcours complet vitrine (demande publique → MAINTENANCE), isolation cross-client, immuabilité APPROVED, advance simultané (1 seule avancée), webhook signature + dédoublonnage, IA et FedaPay simulés, données de test supprimées après passage.
 - [x] Rate limit connexion/invitation/formulaire ; CORS restreints ; secrets hors code ; `.env.example` à jour.
 - [x] `docs/RUNBOOK.md`.
 

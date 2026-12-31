@@ -40,14 +40,14 @@ export function PortfolioPreview() {
           initial="hidden"
           whileInView="visible"
           viewport={viewportOnce}
-          className="mt-16 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4"
+          className="mt-16 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-2"
         >
           {previewProjects.map((project, idx) => (
             <PortfolioCard
               key={project.id}
               project={project}
               index={idx}
-              className="h-full"
+              className={idx === 0 ? "sm:col-span-2 lg:col-span-2" : "h-full"}
             />
           ))}
         </motion.div>

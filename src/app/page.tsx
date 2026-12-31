@@ -6,6 +6,10 @@ import { Hero } from "@/components/sections/Hero";
 // est lazy-loaded → réduit drastiquement le bundle initial.
 // loading placeholder réserve la hauteur → CLS = 0.
 
+const MarqueeStrip = dynamic(() => import("@/components/sections/MarqueeStrip").then(m => ({ default: m.MarqueeStrip })), {
+  loading: () => <div style={{ minHeight: 72 }} aria-hidden />,
+});
+
 const StatsBar = dynamic(() => import("@/components/sections/StatsBar").then(m => ({ default: m.StatsBar })), {
   loading: () => <div style={{ minHeight: 240 }} aria-hidden />,
 });
@@ -46,6 +50,7 @@ export default function HomePage() {
   return (
     <>
       <Hero />
+      <MarqueeStrip />
       <div className="section-below-fold">
         <StatsBar />
         <ServicesGrid />

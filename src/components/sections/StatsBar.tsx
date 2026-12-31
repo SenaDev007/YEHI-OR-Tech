@@ -46,7 +46,7 @@ export function StatsBar() {
             >
               <dt className="sr-only">{stat.label}</dt>
               <dd>
-                <span className="block font-serif text-5xl font-bold text-gradient-or md:text-6xl">
+                <span className="block font-serif text-6xl font-black text-gradient-or md:text-7xl">
                   {stat.value === 0 ? (
                     stat.label.split(" ")[0]
                   ) : (
